@@ -16,6 +16,7 @@ import {
 
 import Navbar from "@/components/layout/Navbar";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
+import CategoryManager from "@/components/admin/CategoryManager";
 
 import {
   changeUserRole,
@@ -38,11 +39,12 @@ import type {
 } from "@/types/admin";
 import type { UserRole } from "@/types/auth";
 
-type Tab = "overview" | "users" | "courses" | "enrollments" | "payments";
+type Tab = "overview" | "users" | "categories" | "courses" | "enrollments" | "payments";
 
 const tabs: { id: Tab; label: string }[] = [
   { id: "overview", label: "Overview" },
   { id: "users", label: "Users" },
+  { id: "categories", label: "Categories" },
   { id: "courses", label: "Courses" },
   { id: "enrollments", label: "Enrollments" },
   { id: "payments", label: "Payments" },
@@ -473,6 +475,8 @@ export default function AdminDashboard() {
                     />
                   </section>
                 )}
+
+                {activeTab === "categories" && <CategoryManager />}
 
                 {activeTab === "courses" && (
                   <section className="rounded-2xl border bg-white p-6">

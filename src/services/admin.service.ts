@@ -64,3 +64,24 @@ export async function getAdminPayments(): Promise<AdminPayment[]> {
   const response = await api.get("/payments/admin/all");
   return getList<AdminPayment>(response.data.data, "payments");
 }
+
+export async function createCategory(data: {
+  name: string;
+  slug: string;
+}) {
+  const response = await api.post("/categories", data);
+  return response.data;
+}
+
+export async function updateCategory(
+  id: string,
+  data: { name: string; slug: string },
+) {
+  const response = await api.patch(`/categories/${id}`, data);
+  return response.data;
+}
+
+export async function deleteCategory(id: string) {
+  const response = await api.delete(`/categories/${id}`);
+  return response.data;
+}
