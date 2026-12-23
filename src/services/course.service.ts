@@ -32,3 +32,13 @@ export async function getCategories(): Promise<Category[]> {
 
   return Array.isArray(data) ? data : data.categories;
 }
+
+
+export async function getCourseBySlug(slug: string): Promise<Course> {
+  const response = await api.get<{
+    success: boolean;
+    data: Course;
+  }>(`/courses/${slug}`);
+
+  return response.data.data;
+}
