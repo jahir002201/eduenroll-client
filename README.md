@@ -1,36 +1,121 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# EduEnroll – Frontend
 
-## Getting Started
+EduEnroll is a responsive course enrollment and management platform built with Next.js, TypeScript, and Tailwind CSS.
 
-First, run the development server:
+## Features
+
+- Responsive homepage
+- User registration and login
+- Google OAuth authentication
+- Role-based dashboards
+- Protected routes
+- Course listing and details
+- Course search, filtering, sorting, and pagination
+- Student enrollment
+- SSLCommerz checkout
+- Payment result pages and payment history
+- Course reviews and ratings
+- Instructor course management
+- Admin dashboard
+- User role and account management
+
+## Technology Stack
+
+- Next.js
+- React
+- TypeScript
+- Tailwind CSS
+- Axios
+- React OAuth
+- Lucide React
+
+## Installation
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/jahir002201/eduenroll-client.git
+cd eduenroll-client
+```
+
+### 2. Install dependencies
+
+```bash
+npm install
+```
+
+### 3. Configure environment variables
+
+Create a `.env.local` file using `.env.example`.
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:5000/api/v1
+NEXT_PUBLIC_GOOGLE_CLIENT_ID=your_google_client_id
+```
+
+### 4. Start development server
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Frontend application:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+`http://localhost:3000`
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Available Scripts
 
-## Learn More
+```bash
+npm run dev
+npm run build
+npm start
+npm run lint
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Application Routes
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Route | Description |
+|---|---|
+| `/` | Homepage |
+| `/courses` | Browse courses |
+| `/courses/[slug]` | Course details |
+| `/login` | User login |
+| `/register` | User registration |
+| `/student/dashboard` | Student dashboard |
+| `/instructor/dashboard` | Instructor dashboard |
+| `/admin/dashboard` | Admin dashboard |
+| `/checkout/[enrollmentId]` | Course checkout |
+| `/payment/success` | Payment success result |
+| `/payment/fail` | Payment failure result |
+| `/payment/cancel` | Payment cancellation result |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## User Roles
 
-## Deploy on Vercel
+- **Student:** Browse courses, enroll in courses, make payments, and manage learning activities.
+- **Instructor:** Manage courses and view enrolled students.
+- **Admin:** Manage users, courses, enrollments, payments, and platform statistics.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Authentication
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The application uses JWT-based authentication with an HTTP-only refresh token cookie.
+
+Access tokens are maintained in memory on the frontend. Protected routes restrict access based on user roles.
+
+Google OAuth is also supported.
+
+## Payment Integration
+
+SSLCommerz Sandbox is used for course payments. Payment confirmation depends on backend verification, not simply the frontend redirect.
+
+## Backend Integration
+
+The frontend communicates with the EduEnroll Express API.
+
+Default API URL:
+
+`http://localhost:5000/api/v1`
+
+## Author
+
+**Md Jahirul Islam**
+

@@ -19,3 +19,12 @@ export async function initiatePayment(data: InitiatePaymentInput) {
   const response = await api.post("/payments/initiate", data);
   return response.data;
 }
+
+
+export async function getMyPaymentHistory(page = 1, limit = 50) {
+  const response = await api.get("/payments/my-payments", {
+    params: { page, limit },
+  });
+
+  return response.data.data;
+}
