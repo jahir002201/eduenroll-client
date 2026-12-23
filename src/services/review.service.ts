@@ -18,3 +18,20 @@ export async function createReview(data: {
   const response = await api.post("/reviews", data);
   return response.data;
 }
+
+
+export async function updateReview(
+  id: string,
+  data: {
+    rating: number;
+    comment?: string;
+  },
+) {
+  const response = await api.patch(`/reviews/${id}`, data);
+  return response.data;
+}
+
+export async function deleteReview(id: string) {
+  const response = await api.delete(`/reviews/${id}`);
+  return response.data;
+}

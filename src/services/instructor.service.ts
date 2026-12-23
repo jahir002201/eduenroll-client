@@ -62,3 +62,11 @@ export async function updateCoursePublishStatus(
 
   return response.data;
 }
+
+export async function completeInstructorEnrollment(id: string) {
+  const response = await api.patch(
+    `/enrollments/${id}/complete`,
+  );
+
+  return response.data;
+}

@@ -14,6 +14,8 @@ import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import { getMyEnrollments } from "@/services/enrollment.service";
 import { getMyPayments } from "@/services/payment.service";
 import { getApiError } from "@/services/auth.service";
+import CourseReviewManager from "@/components/student/CourseReviewManager";
+import type { ReactNode } from "react";
 
 import type { Enrollment } from "@/types/enrollment";
 import type { Payment } from "@/types/payment";
@@ -63,9 +65,14 @@ export default function StudentDashboard() {
     (item) => item.status === "PENDING",
   ).length;
 
+  const completedCourses = enrollments.filter(
+    (item) => item.status === "COMPLETED",
+  ).length;
+
   const successfulPayments = payments.filter(
     (item) => item.status === "SUCCESS",
   );
+
 
   const totalPaid = successfulPayments.reduce(
     (total, item) => total + Number(item.amount),
@@ -106,7 +113,7 @@ export default function StudentDashboard() {
               </div>
             ) : (
               <>
-                <div className="mb-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="mb-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
                   <StatCard
                     title="Total Enrollments"
                     value={enrollments.length}
@@ -115,6 +122,11 @@ export default function StudentDashboard() {
                   <StatCard
                     title="Active Courses"
                     value={activeCourses}
+                    icon={<GraduationCap />}
+                  />
+                  <StatCard
+                    title="Completed Courses"
+                    value={completedCourses}
                     icon={<GraduationCap />}
                   />
                   <StatCard
@@ -158,35 +170,46 @@ export default function StudentDashboard() {
                       {enrollments.map((enrollment) => (
                         <div
                           key={enrollment.id}
-                          className="flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between"
+                          className="rounded-xl border p-4"
                         >
-                          <div>
-                            <h3 className="font-bold text-gray-900">
-                              {enrollment.course.title}
-                            </h3>
-                            <p className="mt-1 text-sm text-gray-500">
-                              ৳{Number(enrollment.course.price).toLocaleString("en-BD")}
-                            </p>
-                            <StatusBadge status={enrollment.status} />
-                          </div>
+                          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                            <div>
+                              <h3 className="font-bold text-gray-900">
+                                {enrollment.course.title}
+                              </h3>
 
-                          <div className="flex flex-wrap gap-3">
-                            <Link
-                              href={`/courses/${enrollment.course.slug}`}
-                              className="rounded-lg border px-4 py-2 text-sm font-semibold hover:bg-gray-50"
-                            >
-                              View Course
-                            </Link>
+                              <p className="mt-1 text-sm text-gray-500">
+                                ৳{Number(enrollment.course.price).toLocaleString("en-BD")}
+                              </p>
 
-                            {enrollment.status === "PENDING" && (
+                              <StatusBadge status={enrollment.status} />
+                            </div>
+
+                            <div className="flex flex-wrap gap-3">
                               <Link
-                                href={`/checkout/${enrollment.id}`}
-                                className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
+                                href={`/courses/${enrollment.course.slug}`}
+                                className="rounded-lg border px-4 py-2 text-sm font-semibold hover:bg-gray-50"
                               >
-                                Pay Now
+                                View Course
                               </Link>
-                            )}
+
+                              {enrollment.status === "PENDING" && (
+                                <Link
+                                  href={`/checkout/${enrollment.id}`}
+                                  className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
+                                >
+                                  Pay Now
+                                </Link>
+                              )}
+                            </div>
                           </div>
+
+                          {["ACTIVE", "COMPLETED"].includes(enrollment.status) && (
+                            <CourseReviewManager
+                              courseId={enrollment.course.id}
+                              enrollmentStatus={enrollment.status}
+                            />
+                          )}
                         </div>
                       ))}
                     </div>
@@ -254,7 +277,7 @@ function StatCard({
 }: {
   title: string;
   value: string | number;
-  icon: React.ReactNode;
+  icon: ReactNode;
 }) {
   return (
     <div className="rounded-2xl border bg-white p-6 shadow-sm">

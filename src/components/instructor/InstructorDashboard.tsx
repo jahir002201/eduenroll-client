@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import {
   BookOpen,
@@ -24,6 +25,7 @@ import {
   getInstructorEnrollments,
   updateCoursePublishStatus,
   updateInstructorCourse,
+  completeInstructorEnrollment,
 } from "@/services/instructor.service";
 
 import { getApiError } from "@/services/auth.service";
@@ -79,9 +81,16 @@ export default function InstructorDashboard() {
     (item) => item.status === "ACTIVE",
   ).length;
 
-  const totalRevenue = enrollments
-    .filter((item) => item.status === "ACTIVE" || item.status === "COMPLETED")
-    .reduce((total, item) => total + Number(item.course?.price ?? 0), 0);
+  const totalEnrolledCourseValue = enrollments
+  .filter(
+    (item) =>
+      item.status === "ACTIVE" ||
+      item.status === "COMPLETED",
+  )
+  .reduce(
+    (total, item) => total + Number(item.course?.price ?? 0),
+    0,
+  );
 
   const filteredCourses = useMemo(
     () =>
@@ -151,6 +160,26 @@ export default function InstructorDashboard() {
           : "Course published successfully.",
       );
 
+      await loadDashboard();
+    } catch (err) {
+      setError(getApiError(err));
+    }
+  }
+
+  async function handleCompleteEnrollment(enrollment: InstructorEnrollment) {
+    const confirmed = window.confirm(
+      `Mark ${enrollment.student?.name ?? "this student"}'s enrollment as completed?`,
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setError("");
+      setMessage("");
+
+      await completeInstructorEnrollment(enrollment.id);
+
+      setMessage("Enrollment completed successfully.");
       await loadDashboard();
     } catch (err) {
       setError(getApiError(err));
@@ -250,7 +279,7 @@ export default function InstructorDashboard() {
                       </h2>
                       <p className="mt-1 text-sm text-gray-500">
                         {courses.length} courses · Enrolled course value: ৳
-                        {totalRevenue.toLocaleString("en-BD")}
+                        {totalEnrolledCourseValue.toLocaleString("en-BD")}
                       </p>
                     </div>
 
@@ -386,6 +415,7 @@ export default function InstructorDashboard() {
                             <th className="p-3">Course</th>
                             <th className="p-3">Status</th>
                             <th className="p-3">Enrolled At</th>
+                            <th className="p-3">Actions</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -410,6 +440,22 @@ export default function InstructorDashboard() {
                               <td className="p-3 text-gray-500">
                                 {enrollment.enrolled_at?.slice(0, 10) ?? "—"}
                               </td>
+                              <td className="p-3">
+                                {enrollment.status === "ACTIVE" ? (
+                                  <button
+                                    onClick={() => handleCompleteEnrollment(enrollment)}
+                                    className="rounded-lg bg-green-600 px-3 py-2 text-xs font-semibold text-white hover:bg-green-700"
+                                  >
+                                    Mark Completed
+                                  </button>
+                                ) : enrollment.status === "COMPLETED" ? (
+                                  <span className="font-semibold text-green-700">
+                                    Completed
+                                  </span>
+                                ) : (
+                                  <span className="text-gray-400">—</span>
+                                )}
+                              </td>
                             </tr>
                           ))}
                         </tbody>
@@ -433,7 +479,7 @@ function StatCard({
 }: {
   title: string;
   value: string | number;
-  icon: React.ReactNode;
+  icon: ReactNode;
 }) {
   return (
     <div className="rounded-2xl border bg-white p-6 shadow-sm">

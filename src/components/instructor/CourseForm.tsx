@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import type { Category, CourseLevel } from "@/types/course";
 import type {
   CourseFormData,
@@ -70,9 +71,16 @@ export default function CourseForm({
       .replace(/^-|-$/g, "");
   }
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    await onSubmit(form);
+
+    await onSubmit({
+      ...form,
+      title: form.title.trim(),
+      slug: form.slug.trim().toLowerCase(),
+      description: form.description.trim(),
+      thumbnail: form.thumbnail.trim(),
+    });
   }
 
   return (
@@ -153,6 +161,7 @@ export default function CourseForm({
             type="number"
             required
             min="0"
+            step="0.01"
             value={form.price}
             onChange={(e) => updateField("price", Number(e.target.value))}
             className="w-full rounded-lg border p-3 outline-none focus:border-blue-600"
@@ -164,6 +173,8 @@ export default function CourseForm({
           <input
             type="number"
             min="1"
+            required
+            step="1"
             value={form.duration}
             onChange={(e) => updateField("duration", Number(e.target.value))}
             className="w-full rounded-lg border p-3 outline-none focus:border-blue-600"
