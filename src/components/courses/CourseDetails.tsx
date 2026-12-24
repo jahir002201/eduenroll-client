@@ -1,36 +1,44 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
+
 import {
   BookOpen,
   Clock3,
   Star,
   UserRound,
   CheckCircle2,
+  ArrowLeft,
+  ShieldCheck,
+  GraduationCap,
 } from "lucide-react";
 
 import Navbar from "@/components/layout/Navbar";
+import Footer from "../layout/Footer";
+
 import { useAuth } from "@/context/AuthContext";
 import { getCourseBySlug } from "@/services/course.service";
 import { enrollInCourse } from "@/services/enrollment.service";
 import { createReview, getCourseReviews } from "@/services/review.service";
+import { getApiError } from "@/services/auth.service";
 
 import type { Course } from "@/types/course";
 import type { Review } from "@/types/review";
-import { getApiError } from "@/services/auth.service";
-import Footer from "../layout/Footer";
 
 export default function CourseDetails() {
   const params = useParams<{ slug: string }>();
   const router = useRouter();
+
   const { user, loading: authLoading } = useAuth();
 
   const [course, setCourse] = useState<Course | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [averageRating, setAverageRating] = useState(0);
+
   const [loading, setLoading] = useState(true);
   const [enrolling, setEnrolling] = useState(false);
   const [reviewing, setReviewing] = useState(false);
@@ -44,7 +52,8 @@ export default function CourseDetails() {
   const loadReviews = useCallback(async (courseId: string) => {
     try {
       const result = await getCourseReviews(courseId);
-      setReviews(result.reviews);
+
+      setReviews(result.reviews ?? []);
       setAverageRating(Number(result.averageRating) || 0);
     } catch {
       setReviews([]);
@@ -82,7 +91,9 @@ export default function CourseDetails() {
 
   async function handleEnrollment() {
     if (!user) {
-      router.push(`/login?redirect=${encodeURIComponent(`/courses/${params.slug}`)}`);
+      router.push(
+        `/login?redirect=${encodeURIComponent(`/courses/${params.slug}`)}`
+      );
       return;
     }
 
@@ -98,7 +109,9 @@ export default function CourseDetails() {
 
       await enrollInCourse(course!.id);
 
-      setMessage("Enrollment successful! Continue to your dashboard for payment.");
+      setMessage(
+        "Enrollment successful! Continue to your dashboard for payment."
+      );
     } catch (err) {
       setError(getApiError(err));
     } finally {
@@ -106,11 +119,13 @@ export default function CourseDetails() {
     }
   }
 
-  async function handleReviewSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleReviewSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (!user) {
-      router.push(`/login?redirect=${encodeURIComponent(`/courses/${params.slug}`)}`);
+      router.push(
+        `/login?redirect=${encodeURIComponent(`/courses/${params.slug}`)}`
+      );
       return;
     }
 
@@ -132,7 +147,9 @@ export default function CourseDetails() {
 
       setComment("");
       setRating(5);
+
       setMessage("Your review was submitted successfully.");
+
       await loadReviews(course!.id);
     } catch (err) {
       setError(getApiError(err));
@@ -141,15 +158,21 @@ export default function CourseDetails() {
     }
   }
 
+  const price = Number(course?.price ?? 0);
+
   if (loading || authLoading) {
     return (
       <>
         <Navbar />
-        <div className="mx-auto max-w-7xl animate-pulse px-4 py-16">
-          <div className="h-80 rounded-2xl bg-gray-200" />
-          <div className="mt-6 h-10 w-1/2 rounded bg-gray-200" />
-          <div className="mt-4 h-24 rounded bg-gray-200" />
-        </div>
+
+        <main className="min-h-screen bg-slate-50 px-4 py-16">
+          <div className="mx-auto max-w-7xl animate-pulse">
+            <div className="h-80 rounded-3xl bg-slate-200" />
+            <div className="mt-8 h-10 w-1/2 rounded-xl bg-slate-200" />
+            <div className="mt-5 h-40 rounded-2xl bg-slate-200" />
+          </div>
+        </main>
+
         <Footer />
       </>
     );
@@ -159,15 +182,27 @@ export default function CourseDetails() {
     return (
       <>
         <Navbar />
-        <div className="px-4 py-24 text-center">
-          <h2 className="text-2xl font-bold text-gray-800">
-            Course not available
-          </h2>
-          <p className="mt-3 text-red-600">{error}</p>
-          <Link href="/courses" className="mt-5 inline-block text-blue-700 underline">
-            Back to courses
-          </Link>
-        </div>
+
+        <main className="flex min-h-[60vh] items-center justify-center px-4">
+          <div className="max-w-md text-center">
+            <BookOpen size={48} className="mx-auto text-slate-300" />
+
+            <h2 className="mt-5 text-2xl font-bold text-slate-900">
+              Course Not Available
+            </h2>
+
+            <p className="mt-3 text-sm text-red-500">{error}</p>
+
+            <Link
+              href="/courses"
+              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-indigo-700"
+            >
+              <ArrowLeft size={16} />
+              Back to Courses
+            </Link>
+          </div>
+        </main>
+
         <Footer />
       </>
     );
@@ -179,130 +214,199 @@ export default function CourseDetails() {
     <>
       <Navbar />
 
-      <main className="min-h-screen bg-gray-50">
-        <section className="bg-gradient-to-r from-blue-950 to-indigo-800 px-4 py-12 text-white">
-          <div className="mx-auto grid max-w-7xl gap-10 md:grid-cols-3">
-            <div className="space-y-5 md:col-span-2">
-              <Link href="/courses" className="text-sm text-blue-200 hover:text-white">
-                ← Back to courses
+      <main className="min-h-screen bg-[#F8FAFC]">
+
+        {/* Hero */}
+        <section className="relative overflow-hidden bg-[#111936] px-4 py-14 text-white sm:py-20">
+
+          <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-indigo-500/20 blur-[110px]" />
+          <div className="pointer-events-none absolute -bottom-40 -left-20 h-96 w-96 rounded-full bg-violet-500/15 blur-[110px]" />
+
+          <div className="relative mx-auto grid max-w-7xl items-center gap-10 lg:grid-cols-5">
+
+            <div className="space-y-6 lg:col-span-3">
+
+              <Link
+                href="/courses"
+                className="inline-flex items-center gap-2 text-sm font-medium text-slate-300 transition hover:text-white"
+              >
+                <ArrowLeft size={16} />
+                Explore All Courses
               </Link>
 
-              <div>
-                <span className="rounded-full bg-blue-700 px-3 py-1 text-xs font-semibold">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="rounded-full border border-indigo-300/20 bg-indigo-400/15 px-4 py-2 text-xs font-bold text-indigo-200">
                   {course.category?.name ?? "General"}
                 </span>
-                <span className="ml-2 text-sm text-blue-200">
+
+                <span className="rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-slate-200">
                   {course.level}
                 </span>
               </div>
 
-              <h1 className="text-3xl font-extrabold md:text-5xl">
+              <h1 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
                 {course.title}
               </h1>
 
-              <p className="max-w-3xl leading-7 text-blue-100">
+              <p className="max-w-2xl text-sm leading-8 text-slate-300 sm:text-base">
                 {course.description}
               </p>
 
-              <div className="flex flex-wrap gap-5 text-sm text-blue-100">
+              <div className="flex flex-wrap gap-x-7 gap-y-4 border-t border-white/10 pt-6 text-sm text-slate-300">
+
                 <span className="flex items-center gap-2">
-                  <UserRound size={17} />
+                  <UserRound size={17} className="text-indigo-300" />
                   {course.instructor?.name ?? "Instructor"}
                 </span>
+
                 <span className="flex items-center gap-2">
-                  <Clock3 size={17} />
-                  {course.duration ? `${course.duration} hours` : "Self-paced"}
+                  <Clock3 size={17} className="text-indigo-300" />
+                  {course.duration
+                    ? `${course.duration} Hours`
+                    : "Self-paced"}
                 </span>
+
                 <span className="flex items-center gap-2">
-                  <Star className="fill-yellow-400 text-yellow-400" size={17} />
-                  {averageRating.toFixed(1)} / 5 ({reviews.length} reviews)
+                  <Star size={17} className="fill-amber-400 text-amber-400" />
+                  {averageRating.toFixed(1)} / 5
+                  <span className="text-slate-400">
+                    ({reviews.length} reviews)
+                  </span>
                 </span>
+
               </div>
             </div>
 
-            <div className="relative h-64 overflow-hidden rounded-2xl bg-white/10 md:h-72">
-              {course.thumbnail ? (
-                <Image
-                  src={course.thumbnail}
-                  alt={course.title}
-                  fill
-                  unoptimized
-                  className="object-cover"
-                />
-              ) : (
-                <div className="flex h-full items-center justify-center">
-                  <BookOpen size={70} />
-                </div>
-              )}
+            {/* Course Image */}
+            <div className="lg:col-span-2">
+              <div className="relative aspect-[4/3] overflow-hidden rounded-3xl border border-white/15 bg-white/5 shadow-2xl shadow-black/20">
+                {course.thumbnail ? (
+                  <Image
+                    src={course.thumbnail}
+                    alt={course.title}
+                    fill
+                    unoptimized
+                    priority
+                    sizes="(max-width: 1024px) 100vw, 40vw"
+                    className="object-cover"
+                  />
+                ) : (
+                  <div className="flex h-full items-center justify-center">
+                    <BookOpen size={72} className="text-indigo-200" />
+                  </div>
+                )}
+              </div>
             </div>
+
           </div>
         </section>
 
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 lg:grid-cols-3">
+        {/* Main Content */}
+        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 lg:grid-cols-3 lg:px-8">
+
           <div className="space-y-8 lg:col-span-2">
-            <section className="rounded-2xl border bg-white p-6">
-              <h2 className="mb-4 text-2xl font-bold text-gray-900">
-                About This Course
-              </h2>
-              <p className="whitespace-pre-line leading-8 text-gray-600">
+
+            {/* About */}
+            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+              <div className="mb-5 flex items-center gap-3">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                  <GraduationCap size={23} />
+                </div>
+
+                <div>
+                  <h2 className="text-xl font-bold text-slate-900">
+                    About This Course
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Everything you need to know
+                  </p>
+                </div>
+              </div>
+
+              <p className="whitespace-pre-line text-sm leading-8 text-slate-600">
                 {course.description}
               </p>
             </section>
 
-            <section className="rounded-2xl border bg-white p-6">
-              <h2 className="mb-5 text-2xl font-bold text-gray-900">
-                Student Reviews
-              </h2>
+            {/* Reviews */}
+            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
 
-              <div className="mb-6 flex items-center gap-3">
-                <span className="text-4xl font-extrabold text-gray-900">
-                  {averageRating.toFixed(1)}
-                </span>
+              <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <div className="flex text-yellow-400">
+                  <h2 className="text-xl font-bold text-slate-900">
+                    Student Reviews
+                  </h2>
+                  <p className="mt-1 text-sm text-slate-500">
+                    Feedback from our learning community
+                  </p>
+                </div>
+
+                <div className="rounded-2xl bg-amber-50 px-5 py-3 text-center">
+                  <p className="text-2xl font-extrabold text-slate-900">
+                    {averageRating.toFixed(1)}
+                  </p>
+                  <div className="mt-1 flex justify-center text-amber-400">
                     {[1, 2, 3, 4, 5].map((star) => (
                       <Star
                         key={star}
-                        size={18}
-                        className={star <= Math.round(averageRating) ? "fill-yellow-400" : ""}
+                        size={14}
+                        className={
+                          star <= Math.round(averageRating)
+                            ? "fill-amber-400"
+                            : ""
+                        }
                       />
                     ))}
                   </div>
-                  <p className="text-sm text-gray-500">
-                    Based on {reviews.length} reviews
+                  <p className="mt-1 text-xs text-slate-500">
+                    {reviews.length} Reviews
                   </p>
                 </div>
               </div>
 
               {reviews.length === 0 ? (
-                <p className="rounded-lg bg-gray-50 p-5 text-center text-gray-500">
-                  No reviews yet. Be the first to review this course!
-                </p>
+                <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-5 py-12 text-center">
+                  <Star size={35} className="mx-auto text-slate-300" />
+
+                  <p className="mt-4 font-semibold text-slate-700">
+                    No Reviews Yet
+                  </p>
+
+                  <p className="mt-2 text-sm text-slate-500">
+                    Be the first to share your learning experience.
+                  </p>
+                </div>
               ) : (
-                <div className="space-y-5">
+                <div className="divide-y divide-slate-100">
                   {reviews.map((review) => (
-                    <article key={review.id} className="border-t pt-5">
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="font-semibold text-gray-800">
+                    <article key={review.id} className="py-5 first:pt-0">
+
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="font-bold text-slate-800">
                           {review.student?.name ?? "Student"}
                         </div>
-                        <span className="text-xs text-gray-500">
+
+                        <span className="text-xs text-slate-400">
                           {new Date(review.created_at).toLocaleDateString()}
                         </span>
                       </div>
 
-                      <div className="my-2 flex text-yellow-400">
+                      <div className="my-2 flex text-amber-400">
                         {[1, 2, 3, 4, 5].map((star) => (
                           <Star
                             key={star}
                             size={15}
-                            className={star <= review.rating ? "fill-yellow-400" : ""}
+                            className={
+                              star <= review.rating
+                                ? "fill-amber-400"
+                                : "text-slate-200"
+                            }
                           />
                         ))}
                       </div>
 
                       {review.comment && (
-                        <p className="text-sm leading-6 text-gray-600">
+                        <p className="text-sm leading-7 text-slate-600">
                           {review.comment}
                         </p>
                       )}
@@ -312,17 +416,25 @@ export default function CourseDetails() {
               )}
             </section>
 
+            {/* Review Form */}
             {user?.role === "STUDENT" && (
-              <section className="rounded-2xl border bg-white p-6">
-                <h2 className="mb-5 text-xl font-bold text-gray-900">
-                  Write a Review
+              <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+
+                <h2 className="text-xl font-bold text-slate-900">
+                  Share Your Experience
                 </h2>
 
-                <form onSubmit={handleReviewSubmit} className="space-y-4">
+                <p className="mt-1 text-sm text-slate-500">
+                  Help other students choose the right course.
+                </p>
+
+                <form onSubmit={handleReviewSubmit} className="mt-6 space-y-5">
+
                   <div>
-                    <label className="mb-2 block text-sm font-medium text-gray-700">
+                    <label className="mb-3 block text-sm font-semibold text-slate-700">
                       Your Rating
                     </label>
+
                     <div className="flex gap-2">
                       {[1, 2, 3, 4, 5].map((star) => (
                         <button
@@ -330,13 +442,14 @@ export default function CourseDetails() {
                           type="button"
                           onClick={() => setRating(star)}
                           aria-label={`Rate ${star} stars`}
+                          className="transition hover:scale-110"
                         >
                           <Star
-                            size={28}
+                            size={29}
                             className={
                               star <= rating
-                                ? "fill-yellow-400 text-yellow-400"
-                                : "text-gray-300"
+                                ? "fill-amber-400 text-amber-400"
+                                : "text-slate-300"
                             }
                           />
                         </button>
@@ -349,75 +462,136 @@ export default function CourseDetails() {
                     onChange={(e) => setComment(e.target.value)}
                     rows={4}
                     maxLength={1000}
-                    placeholder="Share your learning experience..."
-                    className="w-full rounded-lg border p-3 text-sm outline-none focus:border-blue-500"
+                    placeholder="Tell us what you liked about this course..."
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-500/10"
                   />
 
                   <button
                     disabled={reviewing}
-                    className="rounded-lg bg-blue-700 px-6 py-3 font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
+                    className="rounded-xl bg-indigo-600 px-7 py-3.5 text-sm font-bold text-white shadow-lg shadow-indigo-600/20 transition hover:-translate-y-0.5 hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {reviewing ? "Submitting..." : "Submit Review"}
                   </button>
+
                 </form>
               </section>
             )}
+
           </div>
 
-          <aside className="h-fit rounded-2xl border bg-white p-6 shadow-sm lg:sticky lg:top-6">
-            <p className="text-sm text-gray-500">Course Price</p>
-            <p className="my-2 text-4xl font-extrabold text-blue-700">
-              ৳{Number(course.price).toLocaleString("en-BD")}
-            </p>
+          {/* Enrollment Sidebar */}
+          <aside className="h-fit lg:sticky lg:top-24">
 
-            <div className="my-6 space-y-4 border-y py-5 text-sm text-gray-600">
-              <div className="flex justify-between">
-                <span>Level</span>
-                <strong>{course.level}</strong>
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl shadow-slate-900/5">
+
+              <div className="bg-[#111936] p-6 text-white">
+                <p className="text-sm font-medium text-slate-300">
+                  Course Investment
+                </p>
+
+                <p className="mt-2 text-4xl font-extrabold tracking-tight">
+                  ৳{price.toLocaleString("en-BD")}
+                </p>
+
+                <p className="mt-2 text-xs text-slate-400">
+                  One-time course enrollment fee
+                </p>
               </div>
-              <div className="flex justify-between">
-                <span>Duration</span>
-                <strong>{course.duration ? `${course.duration} hours` : "Self-paced"}</strong>
-              </div>
-              <div className="flex justify-between">
-                <span>Instructor</span>
-                <strong>{course.instructor?.name ?? "Instructor"}</strong>
-              </div>
-              <div className="flex justify-between">
-                <span>Rating</span>
-                <strong>{averageRating.toFixed(1)} / 5</strong>
+
+              <div className="p-6">
+
+                <h3 className="mb-5 font-bold text-slate-900">
+                  Course Information
+                </h3>
+
+                <div className="space-y-4 text-sm">
+
+                  <div className="flex items-center justify-between">
+                    <span className="flex items-center gap-2 text-slate-500">
+                      <BookOpen size={16} />
+                      Difficulty
+                    </span>
+                    <strong className="text-slate-800">{course.level}</strong>
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <span className="flex items-center gap-2 text-slate-500">
+                      <Clock3 size={16} />
+                      Duration
+                    </span>
+                    <strong className="text-slate-800">
+                      {course.duration
+                        ? `${course.duration} Hours`
+                        : "Self-paced"}
+                    </strong>
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <span className="flex items-center gap-2 text-slate-500">
+                      <UserRound size={16} />
+                      Instructor
+                    </span>
+                    <strong className="max-w-32 truncate text-slate-800">
+                      {course.instructor?.name ?? "Instructor"}
+                    </strong>
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <span className="flex items-center gap-2 text-slate-500">
+                      <Star size={16} />
+                      Rating
+                    </span>
+                    <strong className="text-slate-800">
+                      {averageRating.toFixed(1)} / 5
+                    </strong>
+                  </div>
+
+                </div>
+
+                <div className="my-6 border-t border-slate-100" />
+
+                {user?.role === "INSTRUCTOR" || user?.role === "ADMIN" ? (
+                  <p className="rounded-xl bg-slate-100 p-4 text-center text-sm text-slate-600">
+                    Enrollment is available for student accounts only.
+                  </p>
+                ) : (
+                  <button
+                    onClick={handleEnrollment}
+                    disabled={enrolling}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-4 text-sm font-bold text-white shadow-lg shadow-indigo-600/20 transition hover:-translate-y-0.5 hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {enrolling
+                      ? "Processing..."
+                      : user
+                        ? "Enroll Now"
+                        : "Login to Enroll"}
+                  </button>
+                )}
+
+                <div className="mt-5 flex items-center justify-center gap-2 text-xs text-slate-500">
+                  <ShieldCheck size={15} className="text-emerald-500" />
+                  Secure enrollment and payment
+                </div>
+
+                {message && (
+                  <p className="mt-4 flex items-start gap-2 rounded-xl border border-emerald-100 bg-emerald-50 p-3 text-sm leading-6 text-emerald-700">
+                    <CheckCircle2 size={18} className="mt-0.5 shrink-0" />
+                    {message}
+                  </p>
+                )}
+
+                {error && (
+                  <p className="mt-4 rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-600">
+                    {error}
+                  </p>
+                )}
+
               </div>
             </div>
-
-            {user?.role === "INSTRUCTOR" || user?.role === "ADMIN" ? (
-              <p className="rounded-lg bg-gray-100 p-4 text-center text-sm text-gray-600">
-                Enrollment is available for student accounts only.
-              </p>
-            ) : (
-              <button
-                onClick={handleEnrollment}
-                disabled={enrolling}
-                className="w-full rounded-xl bg-blue-700 px-5 py-4 font-bold text-white transition hover:bg-blue-800 disabled:opacity-50"
-              >
-                {enrolling ? "Processing..." : user ? "Enroll Now" : "Login to Enroll"}
-              </button>
-            )}
-
-            {message && (
-              <p className="mt-4 flex items-start gap-2 rounded-lg bg-green-50 p-3 text-sm text-green-700">
-                <CheckCircle2 size={18} className="shrink-0" />
-                {message}
-              </p>
-            )}
-
-            {error && (
-              <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-600">
-                {error}
-              </p>
-            )}
           </aside>
         </div>
       </main>
+
       <Footer />
     </>
   );

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import CourseListing from "@/components/courses/CourseListing";
 import Footer from "@/components/layout/Footer";
@@ -8,10 +7,11 @@ export default function HomePage() {
     <>
       <Navbar />
 
-      <main>
+      <main className="flex-1">
         <CourseListing />
       </main>
-      <Footer />     
+
+      <Footer />
     </>
   );
 }

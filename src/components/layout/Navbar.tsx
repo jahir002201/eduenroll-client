@@ -3,7 +3,16 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Menu, X } from "lucide-react";
+import {
+  Menu,
+  X,
+  GraduationCap,
+  ArrowUpRight,
+  LayoutDashboard,
+  BookOpen,
+  Home,
+  LogOut,
+} from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { getDashboardPath } from "@/lib/dashboard-redirect";
 
@@ -22,161 +31,227 @@ export default function Navbar() {
     router.replace("/login");
   };
 
+  const dashboardPath = user ? getDashboardPath(user.role) : "";
+
+  const navItems = [
+    { label: "Home", href: "/", icon: Home },
+    { label: "Courses", href: "/courses", icon: BookOpen },
+  ];
+
+  const isActive = (path: string) => pathname === path;
+
   const linkClass = (path: string) =>
-    `text-sm font-medium transition-colors ${
-      pathname === path
-        ? "text-blue-600"
-        : "text-slate-700 hover:text-blue-600"
+    `relative flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition-all duration-300 ${
+      isActive(path)
+        ? "bg-indigo-50 text-indigo-700"
+        : "text-slate-600 hover:bg-slate-50 hover:text-indigo-700"
     }`;
 
   return (
-    <header className="sticky top-0 z-50 border-b border-gray-200 bg-white shadow-sm">
-      <nav className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-50 border-b border-slate-200/70 bg-white/90 shadow-[0_4px_24px_rgba(15,23,42,0.04)] backdrop-blur-xl">
 
-        {/* Logo */}
+      <nav className="mx-auto flex h-[76px] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+
+        {/* Premium Brand Logo */}
         <Link
           href="/"
           onClick={closeMenu}
-          className="text-xl font-bold text-blue-600 sm:text-2xl"
+          className="group flex shrink-0 items-center gap-3"
         >
-          EduEnroll
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-200 transition-all duration-300 group-hover:-rotate-6 group-hover:scale-105">
+            <GraduationCap size={26} strokeWidth={2.2} />
+          </div>
+
+          <div>
+            <h1 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
+              Edu<span className="text-indigo-600">Enroll</span>
+            </h1>
+            <p className="hidden text-[9px] font-semibold uppercase tracking-[0.2em] text-slate-400 sm:block">
+              Learn · Grow · Succeed
+            </p>
+          </div>
         </Link>
 
         {/* Desktop Navigation */}
-        <div className="hidden items-center gap-6 md:flex">
-          <Link href="/" className={linkClass("/")}>
-            Home
-          </Link>
+        <div className="hidden items-center gap-2 md:flex">
 
-          <Link href="/courses" className={linkClass("/courses")}>
-            Courses
-          </Link>
+          {navItems.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={linkClass(item.href)}
+            >
+              <item.icon size={16} />
+              {item.label}
+            </Link>
+          ))}
 
           {!loading && user && (
             <>
               <Link
-                href={getDashboardPath(user.role)}
-                className={linkClass(getDashboardPath(user.role))}
+                href={dashboardPath}
+                className={linkClass(dashboardPath)}
               >
+                <LayoutDashboard size={16} />
                 Dashboard
               </Link>
 
-              <span className="max-w-36 truncate text-sm text-slate-600">
-                {user.name}
-              </span>
+              <div className="mx-2 h-8 w-px bg-slate-200" />
 
-              <button
-                onClick={handleLogout}
-                className="rounded-lg bg-red-50 px-4 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-100"
-              >
-                Logout
-              </button>
-            </>
-          )}
+              {/* User Profile */}
+              <div className="flex items-center gap-3 rounded-full border border-slate-200 bg-slate-50/80 py-1.5 pl-3 pr-1.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-sm font-bold text-white shadow-sm">
+                  {user.name?.charAt(0)?.toUpperCase() || "U"}
+                </div>
 
-          {!loading && !user && (
-            <>
-              <Link href="/login" className={linkClass("/login")}>
-                Login
-              </Link>
-
-              <Link
-                href="/register"
-                className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700"
-              >
-                Get Started
-              </Link>
-            </>
-          )}
-        </div>
-
-        {/* Mobile Menu Button */}
-        <button
-          type="button"
-          onClick={() => setMenuOpen((prev) => !prev)}
-          aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
-          aria-expanded={menuOpen}
-          aria-controls="mobile-navigation"
-          className="rounded-lg p-2 text-slate-700 transition hover:bg-slate-100 md:hidden"
-        >
-          {menuOpen ? <X size={24} /> : <Menu size={24} />}
-        </button>
-      </nav>
-
-      {/* Mobile Navigation */}
-      {menuOpen && (
-        <div
-          id="mobile-navigation"
-          className="border-t border-gray-200 bg-white px-4 py-4 shadow-lg md:hidden"
-        >
-          <div className="mx-auto flex max-w-7xl flex-col gap-1">
-
-            <Link
-              href="/"
-              onClick={closeMenu}
-              className={`${linkClass("/")} rounded-lg px-3 py-3 hover:bg-slate-50`}
-            >
-              Home
-            </Link>
-
-            <Link
-              href="/courses"
-              onClick={closeMenu}
-              className={`${linkClass("/courses")} rounded-lg px-3 py-3 hover:bg-slate-50`}
-            >
-              Courses
-            </Link>
-
-            {!loading && user && (
-              <>
-                <Link
-                  href={getDashboardPath(user.role)}
-                  onClick={closeMenu}
-                  className={`${linkClass(getDashboardPath(user.role))} rounded-lg px-3 py-3 hover:bg-slate-50`}
-                >
-                  Dashboard
-                </Link>
-
-                <div className="border-t border-gray-100 px-3 py-3">
-                  <p className="text-sm font-medium text-slate-800">
+                <div className="max-w-28">
+                  <p className="truncate text-sm font-bold text-slate-800">
                     {user.name}
                   </p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
                     {user.role}
                   </p>
                 </div>
 
                 <button
                   onClick={handleLogout}
-                  className="w-full rounded-lg bg-red-50 px-3 py-3 text-left text-sm font-semibold text-red-600 transition hover:bg-red-100"
+                  className="rounded-full bg-white p-2.5 text-slate-500 shadow-sm transition-all duration-300 hover:bg-rose-50 hover:text-rose-600"
+                  aria-label="Logout"
+                  title="Logout"
                 >
-                  Logout
+                  <LogOut size={17} />
                 </button>
-              </>
-            )}
+              </div>
+            </>
+          )}
 
-            {!loading && !user && (
-              <>
-                <Link
-                  href="/login"
-                  onClick={closeMenu}
-                  className={`${linkClass("/login")} rounded-lg px-3 py-3 hover:bg-slate-50`}
-                >
-                  Login
-                </Link>
+          {!loading && !user && (
+            <>
+              <Link
+                href="/login"
+                className="ml-3 rounded-full px-5 py-2.5 text-sm font-semibold text-slate-600 transition-all duration-300 hover:bg-slate-50 hover:text-indigo-700"
+              >
+                Login
+              </Link>
 
+              <Link
+                href="/register"
+                className="group ml-1 flex items-center gap-2 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-200/70 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-indigo-300/60"
+              >
+                Get Started
+                <ArrowUpRight
+                  size={16}
+                  className="transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                />
+              </Link>
+            </>
+          )}
+        </div>
+
+        {/* Mobile Toggle */}
+        <button
+          type="button"
+          onClick={() => setMenuOpen((prev) => !prev)}
+          aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+          aria-expanded={menuOpen}
+          aria-controls="mobile-navigation"
+          className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm transition-all duration-300 hover:border-indigo-200 hover:bg-indigo-50 md:hidden"
+        >
+          <span className={`transition-transform duration-300 ${menuOpen ? "rotate-90" : ""}`}>
+            {menuOpen ? <X size={23} /> : <Menu size={23} />}
+          </span>
+        </button>
+      </nav>
+
+      {/* Smooth Mobile Navigation */}
+      <div
+        id="mobile-navigation"
+        className={`grid overflow-hidden transition-[grid-template-rows,opacity] duration-300 ease-in-out md:hidden ${
+          menuOpen
+            ? "grid-rows-[1fr] opacity-100"
+            : "grid-rows-[0fr] opacity-0"
+        }`}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <div className="border-t border-slate-100 bg-white px-4 pb-5 pt-4 shadow-xl shadow-slate-900/5">
+
+            <div className="mx-auto flex max-w-7xl flex-col gap-2">
+
+              {navItems.map((item) => (
                 <Link
-                  href="/register"
+                  key={item.href}
+                  href={item.href}
                   onClick={closeMenu}
-                  className="mt-2 rounded-lg bg-blue-600 px-4 py-3 text-center text-sm font-semibold text-white transition hover:bg-blue-700"
+                  className={linkClass(item.href) + " rounded-xl px-4 py-3.5"}
                 >
-                  Get Started
+                  <item.icon size={18} />
+                  {item.label}
                 </Link>
-              </>
-            )}
+              ))}
+
+              {!loading && user && (
+                <>
+                  <Link
+                    href={dashboardPath}
+                    onClick={closeMenu}
+                    className={linkClass(dashboardPath) + " rounded-xl px-4 py-3.5"}
+                  >
+                    <LayoutDashboard size={18} />
+                    Dashboard
+                  </Link>
+
+                  <div className="my-2 rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-violet-50 p-4">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-sm font-bold text-white">
+                        {user.name?.charAt(0)?.toUpperCase() || "U"}
+                      </div>
+
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-bold text-slate-900">
+                          {user.name}
+                        </p>
+                        <p className="text-xs font-medium text-indigo-600">
+                          {user.role}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={handleLogout}
+                    className="flex w-full items-center gap-2 rounded-xl border border-rose-100 bg-rose-50 px-4 py-3.5 text-left text-sm font-bold text-rose-600 transition-all duration-300 hover:bg-rose-100"
+                  >
+                    <LogOut size={18} />
+                    Logout
+                  </button>
+                </>
+              )}
+
+              {!loading && !user && (
+                <div className="mt-2 grid grid-cols-2 gap-3">
+                  <Link
+                    href="/login"
+                    onClick={closeMenu}
+                    className="rounded-xl border border-slate-200 px-4 py-3.5 text-center text-sm font-bold text-slate-700 transition hover:bg-slate-50"
+                  >
+                    Login
+                  </Link>
+
+                  <Link
+                    href="/register"
+                    onClick={closeMenu}
+                    className="flex items-center justify-center gap-1 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-3 py-3.5 text-center text-sm font-bold text-white shadow-lg shadow-indigo-200"
+                  >
+                    Get Started
+                    <ArrowUpRight size={15} />
+                  </Link>
+                </div>
+              )}
+
+            </div>
           </div>
         </div>
-      )}
+      </div>
     </header>
   );
 }

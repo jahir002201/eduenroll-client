@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
 import {
   CheckCircle,
   XCircle,
@@ -10,6 +10,8 @@ import {
   Loader2,
   ArrowRight,
   BookOpen,
+  RefreshCw,
+  ShieldCheck,
 } from "lucide-react";
 
 import { getMyPaymentHistory } from "@/services/payment.service";
@@ -20,17 +22,22 @@ interface Props {
   type: ResultType;
 }
 
+interface Payment {
+  transactionId?: string;
+  status?: string;
+}
+
 const config = {
   success: {
     title: "Payment Successful!",
-    description: "Your payment has been received. Check your enrollment status below.",
+    description: "Your payment has been verified by our server.",
     icon: CheckCircle,
-    color: "text-green-600",
-    background: "bg-green-50",
+    color: "text-emerald-600",
+    background: "bg-emerald-50",
   },
   fail: {
     title: "Payment Failed",
-    description: "We could not confirm your payment. Please check your payment history.",
+    description: "We could not confirm your payment.",
     icon: XCircle,
     color: "text-red-600",
     background: "bg-red-50",
@@ -39,8 +46,8 @@ const config = {
     title: "Payment Cancelled",
     description: "Your payment process was cancelled.",
     icon: AlertCircle,
-    color: "text-yellow-600",
-    background: "bg-yellow-50",
+    color: "text-amber-600",
+    background: "bg-amber-50",
   },
 };
 
@@ -51,112 +58,196 @@ export default function PaymentResult({ type }: Props) {
   const [loading, setLoading] = useState(true);
   const [verifiedPayment, setVerifiedPayment] = useState(false);
   const [paymentStatus, setPaymentStatus] = useState("UNKNOWN");
+  const [error, setError] = useState("");
+
+  const checkPayment = useCallback(async () => {
+    setLoading(true);
+    setError("");
+
+    try {
+      const result = await getMyPaymentHistory();
+
+      // Adjust this line if your service returns a different shape.
+      const payments: Payment[] = Array.isArray(result?.payments)
+        ? result.payments
+        : [];
+
+      const payment = payments.find(
+        (item) => item.transactionId === transactionId,
+      );
+
+      if (payment) {
+        const status = payment.status ?? "UNKNOWN";
+
+        setPaymentStatus(status);
+        setVerifiedPayment(status === "SUCCESS");
+      } else {
+        setPaymentStatus("NOT FOUND");
+        setVerifiedPayment(false);
+      }
+    } catch {
+      setError("Unable to retrieve your payment status. Please try again.");
+      setPaymentStatus("UNAVAILABLE");
+      setVerifiedPayment(false);
+    } finally {
+      setLoading(false);
+    }
+  }, [transactionId]);
 
   useEffect(() => {
-    let active = true;
-
-    async function checkPayment() {
-      try {
-        const result = await getMyPaymentHistory();
-
-        const payments = result?.payments ?? [];
-        const payment = payments.find(
-          (item: { transactionId?: string; status?: string }) =>
-            transactionId &&
-            item.transactionId === transactionId,
-        );
-
-        if (!active) return;
-
-        if (payment) {
-          setPaymentStatus(payment.status ?? "UNKNOWN");
-          setVerifiedPayment(payment.status === "SUCCESS");
-        }
-      } catch {
-        if (active) {
-          setPaymentStatus("Unable to retrieve payment status");
-        }
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-
     checkPayment();
-
-    return () => {
-      active = false;
-    };
-  }, [transactionId]);
+  }, [checkPayment]);
 
   const details = config[type];
   const Icon = details.icon;
 
-  const successConfirmed = type === "success" && verifiedPayment;
+  const successConfirmed = verifiedPayment;
+  const isPending =
+    paymentStatus === "PENDING" ||
+    paymentStatus === "UNKNOWN" ||
+    paymentStatus === "NOT FOUND";
+
+  const title = loading
+    ? "Checking Payment..."
+    : successConfirmed
+      ? "Payment Successful!"
+      : type === "success"
+        ? "Payment Not Confirmed"
+        : details.title;
+
+  const description = loading
+    ? "Please wait while we verify your transaction."
+    : successConfirmed
+      ? "Your payment has been verified by our server. Your enrollment status will reflect the confirmed payment."
+      : error ||
+        (type === "success"
+          ? "We have not confirmed this payment yet. Please check again later."
+          : details.description);
+
+  const StatusIcon = successConfirmed
+    ? CheckCircle
+    : loading
+      ? Loader2
+      : type === "success"
+        ? AlertCircle
+        : Icon;
+
+  const statusColor = successConfirmed
+    ? "text-emerald-600"
+    : loading
+      ? "text-blue-600"
+      : type === "success"
+        ? "text-amber-600"
+        : details.color;
+
+  const statusBackground = successConfirmed
+    ? "bg-emerald-50"
+    : loading
+      ? "bg-blue-50"
+      : type === "success"
+        ? "bg-amber-50"
+        : details.background;
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gray-50 px-4 py-12">
-      <div className="w-full max-w-lg rounded-3xl border bg-white p-8 text-center shadow-sm">
-        <div className={`mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full ${details.background}`}>
-          <Icon size={42} className={details.color} />
+    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12">
+      <div className="w-full max-w-lg overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl shadow-slate-200/60">
+
+        {/* Status Header */}
+        <div className="px-6 pb-8 pt-10 text-center sm:px-10">
+          <div
+            className={`mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full ${statusBackground}`}
+          >
+            <StatusIcon
+              size={42}
+              className={`${statusColor} ${
+                loading ? "animate-spin" : ""
+              }`}
+            />
+          </div>
+
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+            {title}
+          </h1>
+
+          <p className="mx-auto mt-3 max-w-sm text-sm leading-7 text-slate-500">
+            {description}
+          </p>
         </div>
 
-        <h1 className="text-3xl font-extrabold text-gray-900">
-          {successConfirmed
-            ? details.title
-            : type === "success"
-              ? "Checking Payment..."
-              : details.title}
-        </h1>
+        {/* Payment Details */}
+        {!loading && (
+          <div className="mx-6 rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:mx-10">
+            <div className="mb-4 flex items-center gap-2">
+              <ShieldCheck size={18} className="text-blue-700" />
+              <h2 className="text-sm font-bold text-slate-800">
+                Transaction Details
+              </h2>
+            </div>
 
-        <p className="mt-3 leading-7 text-gray-500">
-          {successConfirmed
-            ? "Your payment has been verified by the server."
-            : details.description}
-        </p>
+            <div>
+              <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
+                Transaction ID
+              </p>
+              <p className="mt-1 break-all font-mono text-sm font-semibold text-slate-800">
+                {transactionId || "Not available"}
+              </p>
+            </div>
 
-        {loading ? (
-          <div className="mt-7 flex items-center justify-center gap-2 text-sm text-blue-700">
-            <Loader2 className="animate-spin" size={18} />
-            Checking your payment status...
-          </div>
-        ) : (
-          <div className="mt-7 rounded-xl bg-gray-50 p-4 text-left">
-            <p className="text-sm text-gray-500">Transaction ID</p>
-            <p className="mt-1 break-all font-mono text-sm font-semibold text-gray-900">
-              {transactionId ?? "Not available"}
-            </p>
+            <div className="mt-5 border-t border-slate-200 pt-4">
+              <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
+                Server Payment Status
+              </p>
 
-            <p className="mt-4 text-sm text-gray-500">Server payment status</p>
-            <p className={`mt-1 font-bold ${
-              paymentStatus === "SUCCESS"
-                ? "text-green-600"
-                : "text-gray-800"
-            }`}>
-              {paymentStatus}
-            </p>
+              <p
+                className={`mt-1 text-sm font-bold ${
+                  paymentStatus === "SUCCESS"
+                    ? "text-emerald-600"
+                    : paymentStatus === "FAILED"
+                      ? "text-red-600"
+                      : "text-amber-600"
+                }`}
+              >
+                {paymentStatus}
+              </p>
+            </div>
           </div>
         )}
 
-        {!loading && type === "success" && !verifiedPayment && (
-          <p className="mt-4 rounded-lg bg-yellow-50 p-3 text-sm text-yellow-800">
-            Payment is not yet confirmed. Please refresh your payment history later.
-            Do not make another payment until you check its status.
-          </p>
+        {/* Pending Notice */}
+        {!loading && !successConfirmed && type === "success" && (
+          <div className="mx-6 mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-800 sm:mx-10">
+            <strong>Important:</strong> Do not make another payment until you
+            check your payment history. If the gateway callback is still
+            processing, your status may update later.
+          </div>
         )}
 
-        <div className="mt-8 flex flex-col gap-3">
+        {/* Actions */}
+        <div className="flex flex-col gap-3 px-6 pb-8 pt-7 sm:px-10">
+          {!loading && !successConfirmed && (
+            <button
+              onClick={checkPayment}
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-5 py-3 font-semibold text-slate-700 transition hover:bg-slate-50"
+            >
+              <RefreshCw size={18} />
+              Check Payment Again
+            </button>
+          )}
+
           <Link
             href="/student/dashboard"
-            className="flex items-center justify-center gap-2 rounded-xl bg-blue-700 px-5 py-3 font-semibold text-white hover:bg-blue-800"
+            className="flex items-center justify-center gap-2 rounded-xl bg-blue-700 px-5 py-3 font-semibold text-white transition hover:bg-blue-800"
           >
-            Go to Dashboard <ArrowRight size={18} />
+            Go to Dashboard
+            <ArrowRight size={18} />
           </Link>
 
           <Link
             href="/courses"
-            className="flex items-center justify-center gap-2 rounded-xl border px-5 py-3 font-semibold text-gray-700 hover:bg-gray-50"
+            className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-5 py-3 font-semibold text-slate-700 transition hover:bg-slate-50"
           >
-            <BookOpen size={18} /> Browse Courses
+            <BookOpen size={18} />
+            Browse Courses
           </Link>
         </div>
       </div>
