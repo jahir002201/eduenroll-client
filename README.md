@@ -63,6 +63,8 @@ Frontend application:
 
 `http://localhost:3000`
 
+and Live link: `https://eduenroll-client.vercel.app`
+
 ## Available Scripts
 
 ```bash
@@ -114,6 +116,8 @@ The frontend communicates with the EduEnroll Express API.
 Default API URL:
 
 `http://localhost:5000/api/v1`
+
+and Live link: `https://eduenroll-server.vercel.app/api/v1`
 
 ## Author
 
