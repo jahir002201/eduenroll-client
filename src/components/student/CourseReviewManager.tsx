@@ -23,7 +23,7 @@ export default function CourseReviewManager({
   const { user } = useAuth();
 
   const [reviews, setReviews] = useState<Review[]>([]);
-  const [averageRating, setAverageRating] = useState(0);
+  const [averageRating, setAverageRating] = useState<number>(0);
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
   const [editing, setEditing] = useState(false);
@@ -40,11 +40,21 @@ export default function CourseReviewManager({
 
   const loadReviews = async () => {
     try {
+      setError("");
+
       const data = await getCourseReviews(courseId);
-      setReviews(data.reviews);
-      setAverageRating(data.averageRating);
+
+      setReviews(Array.isArray(data.reviews) ? data.reviews : []);
+
+      const safeAverage = Number(data.averageRating ?? 0);
+
+      setAverageRating(
+        Number.isFinite(safeAverage) ? safeAverage : 0
+      );
     } catch {
       setError("Failed to load reviews.");
+      setReviews([]);
+      setAverageRating(0);
     } finally {
       setLoading(false);
     }
@@ -74,6 +84,7 @@ export default function CourseReviewManager({
           rating,
           comment: comment.trim(),
         });
+
         setMessage("Review updated successfully.");
       } else {
         await createReview({
@@ -81,6 +92,7 @@ export default function CourseReviewManager({
           rating,
           comment: comment.trim(),
         });
+
         setMessage("Review submitted successfully.");
       }
 
@@ -117,11 +129,14 @@ export default function CourseReviewManager({
     try {
       setError("");
       setMessage("");
+
       await deleteReview(ownReview.id);
+
       setRating(5);
       setComment("");
       setEditing(false);
       setMessage("Review deleted successfully.");
+
       await loadReviews();
     } catch (err: any) {
       setError(
@@ -132,7 +147,11 @@ export default function CourseReviewManager({
   };
 
   if (loading) {
-    return <p className="py-4 text-sm text-gray-500">Loading reviews...</p>;
+    return (
+      <p className="py-4 text-sm text-gray-500">
+        Loading reviews...
+      </p>
+    );
   }
 
   return (
@@ -229,6 +248,7 @@ export default function CourseReviewManager({
               <p className="text-sm text-gray-700">
                 Rating: {ownReview.rating}/5
               </p>
+
               <p className="mt-1 text-sm text-gray-600">
                 {ownReview.comment || "No comment provided."}
               </p>
@@ -254,23 +274,27 @@ export default function CourseReviewManager({
       )}
 
       <div className="mt-5 space-y-3">
-        {reviews.filter((review) => review.student_id !== user?.id).map((review) => (
-          <article
-            key={review.id}
-            className="rounded-lg bg-gray-50 p-4"
-          >
-            <p className="font-medium text-gray-900">
-              {review.student.name}
-            </p>
-            <p className="mt-1 text-sm text-amber-600">
-              {"★".repeat(review.rating)}
-              {"☆".repeat(5 - review.rating)}
-            </p>
-            <p className="mt-2 text-sm text-gray-600">
-              {review.comment || "No comment provided."}
-            </p>
-          </article>
-        ))}
+        {reviews
+          .filter((review) => review.student_id !== user?.id)
+          .map((review) => (
+            <article
+              key={review.id}
+              className="rounded-lg bg-gray-50 p-4"
+            >
+              <p className="font-medium text-gray-900">
+                {review.student.name}
+              </p>
+
+              <p className="mt-1 text-sm text-amber-600">
+                {"★".repeat(review.rating)}
+                {"☆".repeat(5 - review.rating)}
+              </p>
+
+              <p className="mt-2 text-sm text-gray-600">
+                {review.comment || "No comment provided."}
+              </p>
+            </article>
+          ))}
 
         {reviews.length === 0 && (
           <p className="text-sm text-gray-500">

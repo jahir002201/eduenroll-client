@@ -21,6 +21,7 @@ import { createReview, getCourseReviews } from "@/services/review.service";
 import type { Course } from "@/types/course";
 import type { Review } from "@/types/review";
 import { getApiError } from "@/services/auth.service";
+import Footer from "../layout/Footer";
 
 export default function CourseDetails() {
   const params = useParams<{ slug: string }>();
@@ -149,6 +150,7 @@ export default function CourseDetails() {
           <div className="mt-6 h-10 w-1/2 rounded bg-gray-200" />
           <div className="mt-4 h-24 rounded bg-gray-200" />
         </div>
+        <Footer />
       </>
     );
   }
@@ -166,6 +168,7 @@ export default function CourseDetails() {
             Back to courses
           </Link>
         </div>
+        <Footer />
       </>
     );
   }
@@ -415,6 +418,7 @@ export default function CourseDetails() {
           </aside>
         </div>
       </main>
+      <Footer />
     </>
   );
 }

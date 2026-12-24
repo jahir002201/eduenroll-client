@@ -19,6 +19,7 @@ import type { ReactNode } from "react";
 
 import type { Enrollment } from "@/types/enrollment";
 import type { Payment } from "@/types/payment";
+import Footer from "../layout/Footer";
 
 export default function StudentDashboard() {
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
@@ -265,6 +266,7 @@ export default function StudentDashboard() {
             )}
           </div>
         </main>
+        <Footer />
       </>
     </ProtectedRoute>
   );

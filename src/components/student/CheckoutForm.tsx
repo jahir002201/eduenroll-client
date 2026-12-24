@@ -42,19 +42,18 @@ export default function CheckoutForm() {
       setError("");
 
       const response = await initiatePayment({
-        enrollmentId: params.enrollmentId,
         ...form,
+        postcode: form.postcode.trim(),
+        enrollmentId: params.enrollmentId,
       });
 
-      const gatewayUrl =
-        response.data?.GatewayPageURL ??
-        response.data?.gatewayPageURL;
+      const gatewayUrl = response.data?.gateway_url;
 
       if (!gatewayUrl) {
-        throw new Error("Payment gateway URL was not returned by server.");
+        throw new Error("Payment gateway URL not received.");
       }
 
-      window.location.assign(gatewayUrl);
+      window.location.href = gatewayUrl;
     } catch (err) {
       setError(getApiError(err));
       setLoading(false);
